@@ -21,11 +21,22 @@ def get_data():
     if _cached is not None and time.time() - _cached_at < CACHE_SECONDS:
         return _cached
     common = {"latitude": 35.6892, "longitude": 51.3890, "timezone": "Asia/Tehran"}
-    data = {
-        "weather": upstream("weather", {**common, "current": "weather_code,temperature_2m,is_day"}),
-        "air": upstream("air", {**common, "current": "european_aqi,pm2_5"}),
-        "updated_at": int(time.time()),
-    }
+    errors = []
+    data = {"weather": None, "air": None}
+    for key, path, fields in (
+        ("weather", "weather", "weather_code,temperature_2m,is_day"),
+        ("air", "air", "european_aqi,pm2_5"),
+    ):
+        try:
+            data[key] = upstream(path, {**common, "current": fields})
+        except Exception as e:
+            errors.append(f"{key}: {e}")
+            if _cached:
+                data[key] = _cached.get(key)
+    data["updated_at"] = int(time.time())
+    data["errors"] = errors
+    if data["weather"] is None and data["air"] is None:
+        raise RuntimeError("; ".join(errors) or "upstream unavailable")
     _cached, _cached_at = data, time.time()
     return data
 
