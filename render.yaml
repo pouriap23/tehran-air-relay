@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: tehran-air-relay
+    runtime: python
+    plan: free
+    buildCommand: ""
+    startCommand: "python app.py"
+    healthCheckPath: /health
+    autoDeploy: true
